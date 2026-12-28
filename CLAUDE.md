@@ -22,7 +22,7 @@ Planned for `apps/backend/Taskfile.yml`. Remove this note once they exist.
 ## Layout (`apps/backend`)
 
 - `cmd/vectordb`: one binary with modes `api`, `worker`, `node`, `migrate`, `seed`, `certs`
-- `internal/engine/`: distance, hnsw, wal, memtable, segment, filter, planner, shard. No network or SQL
+- `internal/engine/`: distance, hnsw, topk, wal, schema, filter, planner, blockfile, shard (memtable, segments). No network or SQL
 - `internal/cluster/`: metadata (Raft), placement, replication, coordinator
 - `internal/{config,database,errs,handler,middleware,model,repository,router,server,service,sqlerr,validation,lib,testing}`: API and control plane
 - `proto/`: gRPC definitions

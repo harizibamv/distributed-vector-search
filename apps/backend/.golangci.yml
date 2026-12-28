@@ -48,6 +48,7 @@ linters:
         - os.RemoveAll
     gosec:
       excludes:
+        - G104 # unhandled errors: errcheck does this, with exclusions
         - G103 # unsafe is used once, to view a mapped file as float32
         - G115 # integer conversions: rows and LSNs are range-checked where they are created
         - G304 # file paths come from our own data directory, never from a request

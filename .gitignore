@@ -5,11 +5,12 @@ docs/architecture/*.jpg
 *.exe
 *.test
 *.out
-bin/
-tmp/
+/apps/backend/bin/
+/apps/backend/tmp/
 
 # Local data and secrets
-data/
+/data/
+/apps/backend/data/
 .env
 *.pem
 *.key

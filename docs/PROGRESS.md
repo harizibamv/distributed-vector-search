@@ -5,8 +5,8 @@ The design was approved on 28 December 2026, with three copies and 500,000 vecto
 | Milestone | State |
 |---|---|
 | 1 Index | Done |
-| 2 Storage | In progress |
-| 3 Service | Not started |
+| 2 Storage | Done |
+| 3 Service | Next; no code yet |
 | 4 Cluster | Not started |
 | 5 Replication | Not started |
 | 6 Proof | Not started |
@@ -22,3 +22,32 @@ The design was approved on 28 December 2026, with three copies and 500,000 vecto
   builder now repairs this, and `TestEveryRowIsReachable` proves it.
 - **Known limit:** rows inserted at the same moment may not link to each other. All are reachable, but a
   given `efSearch` may still miss one, most visibly among thousands of identical vectors.
+
+## Milestone 2: storage
+
+- `wal`: checksums, group commit, torn-tail repair, truncation at both ends.
+- `schema`, `filter`: typed attributes, filter parser, column indexes.
+- `blockfile`, `shard`: checksummed segments, memtables, patches, folding, compaction, snapshots, recovery.
+- `planner`: chooses exact, filtered or post-filtered search. The thresholds are still the design's
+  starting points; the selectivity benchmark has not been run.
+
+| Rule | Tests so far |
+|---|---|
+| R2 | `TestR2_*` in `wal` and `shard`: every byte cut, every bit flip |
+| R4 | `TestR4_*` in `shard`: random history with crashes, changes during maintenance and during a search |
+| R5 | `TestR5_ManyShardsAgreeWithOne`: engine level only, not yet over the network |
+| R6 | `TestR6_*` in `shard`: every strategy, with concurrent patches |
+| R7 | `TestR7_FilterCannotNameTheTenant`: parser only; identity comes in milestone 3 |
+| R9 | `TestR9_*` in `distance` and `shard` |
+| R1, R3, R8 | None yet (milestones 4 and 5) |
+
+**Do the tests notice a broken rule?** Eight safety mechanisms were removed one at a time in copies of the
+code. Three removals went unnoticed at first, so the tests were strengthened. All eight are now caught.
+
+**Differences from the design**
+
+- Filter indexes are rebuilt from the columns at load time and are not stored in a file.
+- A primary applies a write only once it is durable on its own disk too, not only on two followers.
+
+**Next:** milestone 3. Dependency versions and the Echo v5, asynq, tern and koanf APIs were checked, but
+nothing from the boilerplate has been brought over yet.
