@@ -1,0 +1,37 @@
+version: "3"
+
+vars:
+  COMPOSE: docker compose -p distributed-vector-search -f ../../docker-compose.yml
+
+tasks:
+  default:
+    cmds: [task --list]
+    silent: true
+
+  check:
+    desc: gofmt, vet, golangci-lint, build, unit tests and govulncheck, in parallel
+    deps: [fmt:check, vet, lint, build, test, vuln]
+
+  fmt:check:
+    cmds:
+      - test -z "$(gofmt -l cmd internal proto 2>/dev/null)"
+  vet:
+    cmds: [go vet ./...]
+  lint:
+    cmds: [golangci-lint run ./...]
+  build:
+    cmds: [go build ./...]
+  test:
+    desc: Unit tests
+    cmds: [go test ./...]
+  vuln:
+    cmds: [govulncheck ./...]
+
+  test:race:
+    desc: Unit tests with the race detector (needs a C compiler)
+    env: {CGO_ENABLED: "1"}
+    cmds: [go test -race ./...]
+
+  bench:
+    desc: Index and storage benchmarks
+    cmds: [go test ./internal/engine/... -run xxx -bench . -benchtime 0.5s]

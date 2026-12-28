@@ -1,0 +1,78 @@
+version: "2"
+
+run:
+  timeout: 5m
+  build-tags: [integration, failure]
+
+linters:
+  default: none
+  enable:
+    - asasalint
+    - bidichk
+    - bodyclose
+    - copyloopvar
+    - durationcheck
+    - errcheck
+    - errname
+    - errorlint
+    - fatcontext
+    - gocheckcompilerdirectives
+    - gosec
+    - govet
+    - ineffassign
+    - intrange
+    - makezero
+    - nakedret
+    - nilerr
+    - noctx
+    - nolintlint
+    - nosprintfhostport
+    - predeclared
+    - promlinter
+    - reassign
+    - revive
+    - rowserrcheck
+    - sqlclosecheck
+    - staticcheck
+    - testifylint
+    - unconvert
+    - unused
+    - usestdlibvars
+    - wastedassign
+  settings:
+    errcheck:
+      exclude-functions:
+        - (io.Closer).Close
+        - (*os.File).Close
+        - os.Remove
+        - os.RemoveAll
+    gosec:
+      excludes:
+        - G103 # unsafe is used once, to view a mapped file as float32
+        - G115 # integer conversions: rows and LSNs are range-checked where they are created
+        - G304 # file paths come from our own data directory, never from a request
+    nolintlint:
+      require-explanation: true
+      require-specific: true
+    revive:
+      rules:
+        - name: exported
+        - name: package-comments
+        - name: context-as-argument
+        - name: error-naming
+        - name: error-return
+        - name: indent-error-flow
+        - name: var-naming
+          arguments: [[], [], [{skip-package-name-checks: true}]]
+  exclusions:
+    generated: strict
+    rules:
+      - path: _test\.go
+        linters: [gosec, noctx, bodyclose, errcheck, revive]
+
+formatters:
+  enable: [gofmt]
+
+issues:
+  max-same-issues: 0
+  max-issues-per-linter: 0
