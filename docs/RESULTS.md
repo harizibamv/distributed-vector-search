@@ -67,7 +67,8 @@ on average while it ran. That rule looks at their CPU use and never at the resul
 | exact | 1.0000 | 11.63 | 24.51 | 39.42 |
 
 One client, 200 queries. Up to ef 50 the latency hardly depends on ef, because fan-out, the memtable scan and the network
-dominate. The first row includes the warm-up of caches.
+dominate. Why the tail of the
+first row is longer was not examined.
 
 | 100 searches/s for 20 s | p50 ms | p95 ms | p99 ms | Errors |
 |---|---|---|---|---|

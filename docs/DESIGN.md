@@ -2,7 +2,7 @@
 
 Status: **approved** on 28 December 2026. Current state: `docs/PROGRESS.md`.
 
-Every number in this document is a **design target** or an **assumption**. None is a measurement.
+Every number in this document is a **design target** or an **assumption**, unless the text says that it was measured.
 Measurements will be published only in `docs/RESULTS.md`.
 
 ## 1. Requirements
