@@ -18,7 +18,7 @@ tasks:
   vet:
     cmds: [go vet ./...]
   lint:
-    cmds: [golangci-lint run ./...]
+    cmds: [golangci-lint run --allow-parallel-runners ./...]
   build:
     cmds: [go build ./...]
   test:
@@ -26,6 +26,10 @@ tasks:
     cmds: [go test ./...]
   vuln:
     cmds: [govulncheck ./...]
+
+  test:integration:
+    desc: Tests against real PostgreSQL and Redis (needs Docker; uses ports 19260 to 19299)
+    cmds: [go test -tags integration ./internal/server/...]
 
   test:race:
     desc: Unit tests with the race detector (needs a C compiler)

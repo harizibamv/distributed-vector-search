@@ -446,7 +446,7 @@ from PostgreSQL if a job disappears.
 | `GET /api/v1/operations/{id}` | Follow a long operation | read |
 | `GET /api/v1/admin/cluster` | Nodes, shard map, lag | operator |
 | `POST /api/v1/admin/shard-moves` | Move a replica | operator |
-| `POST /api/v1/admin/collections/{name}/snapshots` | Take a snapshot | operator |
+| `POST /api/v1/admin/collections/{id}/snapshots`, `GET /api/v1/admin/operations/{id}` | Take a snapshot; follow it. Names are only unique within a tenant, so operators use IDs | operator |
 | `GET /livez`, `GET /readyz` | Liveness, readiness | none |
 | `GET /docs`, `GET /openapi.json` | API reference | none |
 
