@@ -22,6 +22,9 @@ const (
 	applyTimeout   = 2 * time.Second
 	transportConns = 3
 	keepSnapshots  = 2
+	// raftTimeout is how long members wait for each other. The library's leader lease of 500 ms ended during
+	// short stalls of a busy machine, and every new election delays failovers of shards.
+	raftTimeout = 1500 * time.Millisecond
 )
 
 // ErrNoLeader means that the group cannot decide anything right now.
@@ -64,6 +67,7 @@ func Open(o GroupOptions) (_ *Group, err error) {
 	logger := hclog.New(&hclog.LoggerOptions{Name: "raft", Level: hclog.Warn, Output: logWriter{o.Log}, DisableTime: true})
 	c := raft.DefaultConfig()
 	c.LocalID, c.Logger = raft.ServerID(o.ID), logger
+	c.HeartbeatTimeout, c.ElectionTimeout, c.LeaderLeaseTimeout = raftTimeout, raftTimeout, raftTimeout
 	if g.store, err = raftboltdb.NewBoltStore(filepath.Join(o.Dir, "raft.db")); err != nil {
 		return nil, fmt.Errorf("metadata: open raft log: %w", err)
 	}

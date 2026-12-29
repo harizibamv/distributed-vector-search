@@ -44,7 +44,7 @@ func testOptions() Options {
 	return Options{
 		Dim: testDim, Metric: distance.L2, Schema: testSchema, HNSW: hnsw.Config{M: 8, EfConstruction: 60},
 		AutoCommit: true, Manual: true, MemtableRows: 64, MinGraphRows: 32, Logger: zerolog.Nop(),
-		Planner: planner.Thresholds{ExactFraction: 0.01, ExactRows: 5, PostFraction: 0.5},
+		Planner: planner.Thresholds{ExactCost: 0.5, PostFraction: 0.5},
 	}
 }
 

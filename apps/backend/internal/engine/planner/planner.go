@@ -20,20 +20,21 @@ func (s Strategy) String() string {
 
 // Thresholds are the points where the planner switches.
 type Thresholds struct {
-	// Below ExactFraction of the rows, or below ExactRows matches, every match is compared.
-	ExactFraction float64
-	ExactRows     int
+	// ExactCost is the value of rows × fraction² below which every match is compared. The cost of that grows
+	// with the number of matches, and the cost of a graph walk with their rarity, so both are equal where
+	// rows × fraction = constant / fraction.
+	ExactCost float64
 	// Above PostFraction, results are filtered after the search.
 	PostFraction float64
 }
 
-// Default thresholds: starting points from the design, not yet confirmed by a benchmark.
-var Default = Thresholds{ExactFraction: 0.01, ExactRows: 5000, PostFraction: 0.5}
+// Default thresholds. ExactCost was measured with segments of 30,000 to 250,000 vectors; see docs/RESULTS.md.
+var Default = Thresholds{ExactCost: 2000, PostFraction: 0.5}
 
 // Choose picks a strategy from the estimated fraction of rows that match.
 func (t Thresholds) Choose(rows int, fraction float64) Strategy {
 	switch {
-	case fraction < t.ExactFraction || fraction*float64(rows) < float64(t.ExactRows):
+	case fraction*fraction*float64(rows) < t.ExactCost:
 		return Exact
 	case fraction > t.PostFraction:
 		return PostFilter
