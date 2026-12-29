@@ -36,6 +36,25 @@ tasks:
     env: {CGO_ENABLED: "1"}
     cmds: [go test -race ./...]
 
+  test:failure:
+    desc: Kill, partition, slow-shard and corruption tests, with real processes
+    cmds: [go test -tags failure ./internal/cluster/clustertest/...]
+
+  proto:
+    desc: Generate the gRPC code again
+    dir: proto
+    cmds: [buf lint, buf generate]
+
+  up:
+    desc: Start the local cluster (API on http://localhost:19200)
+    cmds: ["{{.COMPOSE}} up -d --build --wait api worker"]
+  down:
+    desc: Stop the local cluster and keep its data
+    cmds: ["{{.COMPOSE}} --profile '*' down"]
+  seed:
+    desc: Create a demo tenant with 20,000 synthetic dishes
+    cmds: ["{{.COMPOSE}} run --rm seed"]
+
   bench:
     desc: Index and storage benchmarks
     cmds: [go test ./internal/engine/... -run xxx -bench . -benchtime 0.5s]

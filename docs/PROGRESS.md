@@ -6,10 +6,10 @@ The design was approved on 28 December 2026, with three copies and 500,000 vecto
 |---|---|
 | 1 Index | Done |
 | 2 Storage | Done |
-| 3 Service | Done, on a single-process store; the binary comes with milestone 4 |
-| 4 Cluster | In progress |
-| 5 Replication | In progress: protocol core and simulation |
-| 6 Proof | Not started |
+| 3 Service | Done |
+| 4 Cluster | Done |
+| 5 Replication | Done |
+| 6 Proof | In progress |
 
 ## Milestone 1: index
 
@@ -70,3 +70,46 @@ treated as a definite answer, which gave a 500 and dropped the cached identity. 
   load balancer that removes every instance that is not ready would therefore stop these searches.
 - Clerk tokens are verified by its SDK. No test does this, because it needs a Clerk account.
 - The SIGTERM test is skipped on Windows, which has no such signal.
+
+## Milestones 4 and 5: cluster and replication
+
+They were built together, because the coordinator can only be tested against real replicas.
+
+- `metadata`: a pure state machine, replicated by `hashicorp/raft`.
+- `replication`: `Core` is the protocol without clocks, goroutines or network. `Replica` connects it to disk
+  and network.
+- `node`, `coordinator`, `rpc`: mutual TLS, placement, elections, hedged reads, shard moves.
+- `vectordb` has the modes `api`, `worker`, `node`, `migrate`, `certs`, `tenant`, `token`, `seed`, `healthcheck`.
+
+**How it is tested**
+
+1. A seeded simulation drives `Core` and the real metadata state machine through random crashes, lost disks,
+   partitions, delays and moves: 200 runs for each acknowledgement policy.
+2. Directed tests cover orders of events that random runs hit too rarely.
+3. `clustertest` runs whole clusters with real disks, TLS and gRPC, and a network that tests can cut or slow.
+4. With the tag `failure`, the nodes are real processes that are killed.
+5. Deliberate bugs were put into copies of the code: 16 in the protocol and 6 in the runtime. The tests caught all
+   of them. Four were caught only after tests were added for them.
+
+| Rule | Tests |
+|---|---|
+| R1 | `TestR1_*` in `replication`, `metadata` and `clustertest`; `TestR1_R3_KilledPrimariesLoseNothing` |
+| R3 | `TestR3_*` in the same packages |
+| R5 | `TestR5_DistributedExactSearchEqualsOneNode` |
+| R7, R9 | `TestR7_R9_NodesCheckRequestsThemselves` |
+| R8 | `TestR8_MissingShardsAreReported`, `TestR8_ASlowShardMissesTheDeadline` |
+
+**Bugs that these tests found**
+
+- A primary whose disk failed kept leading, because the replica never looked at the log's error.
+- A replica that needed a snapshot deleted its data first, which could cost a shard its majority.
+- A replica under a new primary called itself fresh before it knew what the old primary had acknowledged.
+- An isolated primary let writes wait until their deadline. It now refuses them once it has no lease, so clients
+  move on to the new primary.
+
+**Simplifications**
+
+- After a failover, primaries stay where they are. Nothing moves them back to balance the load.
+- A new collection waits about 2 s for its first primaries, because a replica that has just started cannot
+  know whether it promised a lease before.
+- A node keeps snapshots on its own disk. Copying them to another place is left to the operator.

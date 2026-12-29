@@ -207,8 +207,8 @@ func (a *App) StartWorker(ctx context.Context, c *config.Config, store vector.St
 	return nil
 }
 
-// StartMetrics serves metrics on the internal address.
-func (a *App) StartMetrics(addr string, reg *prometheus.Registry) error {
-	_, err := a.Listen("metrics", telemetry.MetricsServer(addr, reg))
+// StartMetrics serves metrics and health checks on the internal address.
+func (a *App) StartMetrics(addr string, reg *prometheus.Registry, ready func(context.Context) error) error {
+	_, err := a.Listen("metrics", telemetry.MetricsServer(addr, reg, ready))
 	return err
 }

@@ -1,0 +1,221 @@
+syntax = "proto3";
+
+// Messages between the processes of the cluster. Clients never use them.
+package cluster.v1;
+
+option go_package = "vectordb/proto/cluster/v1;clusterv1";
+
+// ShardService reads and writes one shard replica.
+service ShardService {
+  // Write commits operations. Only the primary accepts it.
+  rpc Write(WriteRequest) returns (WriteResponse);
+  rpc Search(SearchRequest) returns (SearchResponse);
+  rpc Get(GetRequest) returns (GetResponse);
+  // Snapshot keeps a copy of the shard on the node's own disk.
+  rpc Snapshot(SnapshotRequest) returns (SnapshotResponse);
+}
+
+// ReplicationService copies logs between the replicas of a shard. Only nodes may call it.
+service ReplicationService {
+  rpc Append(AppendRequest) returns (AppendResponse);
+  rpc AcceptEpoch(AcceptEpochRequest) returns (AcceptEpochResponse);
+  rpc FetchSnapshot(FetchSnapshotRequest) returns (stream FetchSnapshotResponse);
+}
+
+// ClusterService handles membership and the shard map.
+service ClusterService {
+  // Join registers a node, and adds it to the metadata group if it is not in it.
+  rpc Join(JoinRequest) returns (JoinResponse);
+  rpc Heartbeat(HeartbeatRequest) returns (HeartbeatResponse);
+  // WatchShardMap sends the current map and then every newer one.
+  rpc WatchShardMap(WatchShardMapRequest) returns (stream WatchShardMapResponse);
+  rpc ApplyChange(ApplyChangeRequest) returns (ApplyChangeResponse);
+  rpc NodeStatus(NodeStatusRequest) returns (NodeStatusResponse);
+}
+
+message ShardRef {
+  string collection = 1;
+  uint32 shard = 2;
+  // The caller's tenant. The node compares it with the collection's owner.
+  string tenant = 3;
+}
+
+message Op {
+  uint32 type = 1;
+  bytes payload = 2;
+}
+
+message WriteRequest {
+  ShardRef ref = 1;
+  repeated Op ops = 2;
+}
+
+message WriteResponse {
+  repeated bool found = 1;
+  uint64 lsn = 2;
+}
+
+enum Consistency {
+  CONSISTENCY_UNSPECIFIED = 0;
+  CONSISTENCY_BOUNDED = 1;
+  CONSISTENCY_SESSION = 2;
+  CONSISTENCY_PRIMARY = 3;
+}
+
+message SearchRequest {
+  ShardRef ref = 1;
+  repeated float vector = 2;
+  uint32 k = 3;
+  uint32 ef = 4;
+  bytes filter = 5; // the client's filter as JSON
+  uint32 strategy = 6;
+  Consistency consistency = 7;
+  uint64 min_lsn = 8; // for session reads
+}
+
+message Hit {
+  string id = 1;
+  float distance = 2;
+  bytes attributes = 3; // JSON
+}
+
+message SearchResponse {
+  repeated Hit hits = 1;
+  bool fresh = 2; // up to date within the bounded staleness
+  uint64 applied = 3;
+  repeated uint32 plans = 4;
+}
+
+message GetRequest {
+  ShardRef ref = 1;
+  string id = 2;
+  Consistency consistency = 3;
+  uint64 min_lsn = 4;
+}
+
+message GetResponse {
+  bool found = 1;
+  repeated float vector = 2;
+  bytes attributes = 3;
+  bool fresh = 4;
+  uint64 applied = 5;
+}
+
+message SnapshotRequest {
+  string collection = 1;
+  uint32 shard = 2;
+  string name = 3;
+}
+
+message SnapshotResponse {
+  uint64 lsn = 1;
+}
+
+message Position {
+  uint64 epoch = 1;
+  uint64 lsn = 2;
+}
+
+message Record {
+  Position pos = 1;
+  uint32 type = 2;
+  bytes payload = 3;
+}
+
+message AppendRequest {
+  string collection = 1;
+  uint32 shard = 2;
+  uint64 epoch = 3;
+  Position prev = 4;
+  repeated Record records = 5;
+  uint64 commit = 6;
+  uint64 last = 7;
+  bool settled = 8;
+  bool compacted = 9;
+}
+
+message AppendResponse {
+  string instance = 1;
+  uint64 promised = 2;
+  bool ok = 3;
+  uint64 match = 4;
+  uint64 hint = 5;
+}
+
+message AcceptEpochRequest {
+  string collection = 1;
+  uint32 shard = 2;
+  uint64 epoch = 3;
+}
+
+message AcceptEpochResponse {
+  string instance = 1;
+  bool ok = 2;
+  uint64 promised = 3;
+  Position last = 4;
+  bool was_primary = 5;
+  int64 lease_left_ms = 6;
+}
+
+message FetchSnapshotRequest {
+  string collection = 1;
+  uint32 shard = 2;
+}
+
+message FetchSnapshotResponse {
+  string path = 1; // set on the first chunk of a file
+  bytes data = 2;
+  Position end = 3; // set on the last message only
+}
+
+message JoinRequest {
+  bytes node = 1; // JSON of metadata.Node
+}
+
+message JoinResponse {}
+
+message HeartbeatRequest {
+  string node = 1;
+}
+
+message HeartbeatResponse {
+  // The version of the leader's map. A node acts on its own copy only once it has reached the first one.
+  uint64 version = 1;
+}
+
+message WatchShardMapRequest {}
+
+message WatchShardMapResponse {
+  uint64 version = 1;
+  bytes state = 2; // JSON of metadata.State
+}
+
+message ApplyChangeRequest {
+  bytes command = 1; // JSON of metadata.Command
+  bool forwarded = 2;
+}
+
+message ApplyChangeResponse {
+  uint64 version = 1;
+  uint64 epoch = 2; // of the shard concerned
+}
+
+message NodeStatusRequest {}
+
+message ReplicaStatus {
+  string collection = 1;
+  uint32 shard = 2;
+  uint64 epoch = 3;
+  bool leading = 4;
+  uint64 last = 5;
+  uint64 applied = 6;
+  uint64 commit = 7;
+  int64 items = 8;
+  string state = 9;
+}
+
+message NodeStatusResponse {
+  string node = 1;
+  string metadata_leader = 2;
+  repeated ReplicaStatus replicas = 3;
+}

@@ -77,11 +77,24 @@ func NewRegistry() *prometheus.Registry {
 	return r
 }
 
-const headerTimeout = 5 * time.Second
+const (
+	headerTimeout = 5 * time.Second
+	readyTimeout  = 2 * time.Second
+)
 
-// MetricsServer serves metrics on an internal address, away from the public API.
-func MetricsServer(addr string, r *prometheus.Registry) *http.Server {
+// MetricsServer serves metrics and health checks on an internal address, away from the public API.
+func MetricsServer(addr string, r *prometheus.Registry, ready func(context.Context) error) *http.Server {
 	mux := http.NewServeMux()
+	mux.HandleFunc("GET /livez", func(w http.ResponseWriter, _ *http.Request) { w.WriteHeader(http.StatusNoContent) })
+	mux.HandleFunc("GET /readyz", func(w http.ResponseWriter, req *http.Request) {
+		ctx, cancel := context.WithTimeout(req.Context(), readyTimeout)
+		defer cancel()
+		if err := ready(ctx); err != nil {
+			http.Error(w, "not ready", http.StatusServiceUnavailable)
+			return
+		}
+		w.WriteHeader(http.StatusNoContent)
+	})
 	mux.Handle("GET /metrics", promhttp.HandlerFor(r, promhttp.HandlerOpts{Registry: r}))
 	return &http.Server{Addr: addr, Handler: mux, ReadHeaderTimeout: headerTimeout}
 }

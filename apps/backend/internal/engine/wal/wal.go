@@ -606,6 +606,13 @@ func (l *Log) TruncateAfter(lsn uint64) error {
 	return nil
 }
 
+// Err returns the error after which the log accepts nothing more, or nil.
+func (l *Log) Err() error {
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	return l.err
+}
+
 func (l *Log) fail(err error) error {
 	l.err = fmt.Errorf("%w: %w", ErrFailed, err)
 	return l.err

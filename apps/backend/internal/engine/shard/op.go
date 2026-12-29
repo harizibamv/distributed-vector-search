@@ -1,8 +1,10 @@
 package shard
 
 import (
+	"encoding/binary"
 	"errors"
 	"fmt"
+	"math"
 
 	"vectordb/internal/engine/bin"
 	"vectordb/internal/engine/distance"
@@ -75,6 +77,20 @@ func (op *Op) Encode() []byte {
 		b = schema.AppendPatch(b, op.Patch)
 	}
 	return b
+}
+
+// DecodeOp reads an operation from another process. The caller must run Prepare on the result.
+func DecodeOp(s *schema.Schema, dim int, typ uint8, payload []byte) (Op, error) {
+	op, err := decodeOp(s, dim, typ, payload)
+	if err != nil || typ != OpUpsert {
+		return op, err
+	}
+	op.Vector = make([]float32, dim)
+	for i := range op.Vector {
+		op.Vector[i] = math.Float32frombits(binary.LittleEndian.Uint32(op.rawVector[4*i:]))
+	}
+	op.rawVector = nil
+	return op, nil
 }
 
 func decodeOp(s *schema.Schema, dim int, typ uint8, payload []byte) (Op, error) {

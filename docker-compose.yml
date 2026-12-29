@@ -1,0 +1,188 @@
+# A complete local cluster. Every published port is on 127.0.0.1, between 19200 and 19299.
+# The passwords below are defaults for local development only; set your own in .env (see .env.example).
+name: distributed-vector-search
+
+x-app: &app
+  build: ./apps/backend
+  image: distributed-vector-search:local
+  restart: unless-stopped
+  read_only: true
+  cap_drop: [ALL]
+  security_opt: ["no-new-privileges:true"]
+  logging: {driver: json-file, options: {max-size: 10m, max-file: "3"}}
+
+x-env: &env
+  VECTORDB_ENV: local
+  VECTORDB_CLUSTER__NODES: node1=node1:7000,node2=node2:7000,node3=node3:7000
+  VECTORDB_CLUSTER__CERT_DIR: /certs/client
+  VECTORDB_DATABASE__HOST: postgres
+  VECTORDB_REDIS__ADDRESS: redis:6379
+  VECTORDB_TELEMETRY__OTLP_ENDPOINT: ${OTLP_ENDPOINT:-}
+
+x-healthcheck: &healthcheck
+  test: [CMD, /vectordb, healthcheck]
+  interval: 2s
+  timeout: 4s
+  retries: 5
+  start_period: 60s
+
+x-node: &node
+  <<: *app
+  command: [node]
+  depends_on: {certs: {condition: service_completed_successfully}}
+  healthcheck: *healthcheck
+  stop_grace_period: 20s
+  mem_limit: 1800m
+
+x-node-env: &node-env
+  <<: *env
+  VECTORDB_NODE__DATA_DIR: /data
+  VECTORDB_NODE__VOTERS: node1=node1:7001,node2=node2:7001,node3=node3:7001
+  GOMEMLIMIT: 1500MiB
+
+services:
+  certs:
+    <<: *app
+    command: [certs, -dir, /certs, -nodes, "node1,node2,node3,node4"]
+    restart: "no"
+    volumes: ["certs:/certs"]
+    network_mode: none
+
+  node1:
+    <<: *node
+    environment:
+      <<: *node-env
+      VECTORDB_NODE__ID: node1
+      VECTORDB_NODE__ADVERTISE_GRPC: node1:7000
+      VECTORDB_NODE__ADVERTISE_RAFT: node1:7001
+      VECTORDB_CLUSTER__CERT_DIR: /certs/node1
+    volumes: ["certs:/certs:ro", "node1:/data"]
+
+  node2:
+    <<: *node
+    environment:
+      <<: *node-env
+      VECTORDB_NODE__ID: node2
+      VECTORDB_NODE__ADVERTISE_GRPC: node2:7000
+      VECTORDB_NODE__ADVERTISE_RAFT: node2:7001
+      VECTORDB_CLUSTER__CERT_DIR: /certs/node2
+    volumes: ["certs:/certs:ro", "node2:/data"]
+
+  node3:
+    <<: *node
+    environment:
+      <<: *node-env
+      VECTORDB_NODE__ID: node3
+      VECTORDB_NODE__ADVERTISE_GRPC: node3:7000
+      VECTORDB_NODE__ADVERTISE_RAFT: node3:7001
+      VECTORDB_CLUSTER__CERT_DIR: /certs/node3
+    volumes: ["certs:/certs:ro", "node3:/data"]
+
+  # A fourth node to move shards to: docker compose --profile extra up -d node4
+  node4:
+    <<: *node
+    profiles: [extra]
+    environment:
+      <<: *node-env
+      VECTORDB_NODE__ID: node4
+      VECTORDB_NODE__ADVERTISE_GRPC: node4:7000
+      VECTORDB_NODE__ADVERTISE_RAFT: node4:7001
+      VECTORDB_CLUSTER__CERT_DIR: /certs/node4
+    volumes: ["certs:/certs:ro", "node4:/data"]
+
+  postgres:
+    image: postgres:18-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: vectordb
+      POSTGRES_USER: owner
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-local-only}
+      API_PASSWORD: ${API_DB_PASSWORD:-local-only}
+      WORKER_PASSWORD: ${WORKER_DB_PASSWORD:-local-only}
+    volumes: ["postgres:/var/lib/postgresql", "./deploy/postgres/roles.sh:/docker-entrypoint-initdb.d/roles.sh:ro"]
+    healthcheck: {test: [CMD-SHELL, "pg_isready -h 127.0.0.1 -U owner -d vectordb"], interval: 2s, timeout: 3s, retries: 30}
+    mem_limit: 512m
+
+  redis:
+    image: redis:8-alpine
+    restart: unless-stopped
+    command: [redis-server, --save, "", --appendonly, "no", --maxmemory, 96mb, --maxmemory-policy, noeviction]
+    healthcheck: {test: [CMD, redis-cli, ping], interval: 2s, timeout: 3s, retries: 30}
+    mem_limit: 128m
+
+  migrate:
+    <<: *app
+    command: [migrate]
+    restart: "no"
+    depends_on: {postgres: {condition: service_healthy}}
+    environment:
+      <<: *env
+      VECTORDB_DATABASE__USER: owner
+      VECTORDB_DATABASE__PASSWORD: ${POSTGRES_PASSWORD:-local-only}
+
+  api:
+    <<: *app
+    command: [api]
+    depends_on: &ready
+      migrate: {condition: service_completed_successfully}
+      redis: {condition: service_healthy}
+      node1: {condition: service_healthy}
+      node2: {condition: service_healthy}
+      node3: {condition: service_healthy}
+    environment:
+      <<: *env
+      VECTORDB_DATABASE__USER: vectordb_api
+      VECTORDB_DATABASE__PASSWORD: ${API_DB_PASSWORD:-local-only}
+      VECTORDB_AUTH__LOCAL_SECRET: ${LOCAL_TOKEN_SECRET:-local-development-only-not-a-secret}
+      GOMEMLIMIT: 400MiB
+    volumes: ["certs:/certs:ro"]
+    ports: ["127.0.0.1:19200:8080"]
+    healthcheck: *healthcheck
+    stop_grace_period: 25s
+    mem_limit: 512m
+
+  worker:
+    <<: *app
+    command: [worker]
+    depends_on: *ready
+    environment: &worker-env
+      <<: *env
+      VECTORDB_DATABASE__USER: vectordb_jobs
+      VECTORDB_DATABASE__PASSWORD: ${WORKER_DB_PASSWORD:-local-only}
+    volumes: ["certs:/certs:ro"]
+    healthcheck: *healthcheck
+    stop_grace_period: 25s
+    mem_limit: 256m
+
+  # Creates a demo tenant and 20,000 synthetic dishes: docker compose run --rm seed
+  seed:
+    <<: *app
+    profiles: [tools]
+    command: [seed, -api, "http://api:8080", -create-tenant]
+    restart: "no"
+    depends_on: {api: {condition: service_healthy}, worker: {condition: service_healthy}}
+    environment: *worker-env
+    mem_limit: 256m
+
+  prometheus:
+    image: prom/prometheus:v3.17.0
+    profiles: [observability]
+    volumes: ["./deploy/prometheus:/etc/prometheus:ro"]
+    command: [--config.file=/etc/prometheus/prometheus.yml, --storage.tsdb.retention.time=1d]
+    ports: ["127.0.0.1:19201:9090"]
+    mem_limit: 256m
+
+  # Traces: OTLP_ENDPOINT=http://jaeger:4318 docker compose --profile observability up -d
+  jaeger:
+    image: jaegertracing/jaeger:latest@sha256:3823829974ccfc2485d2e48b165579091f32295022ae80ca49704e2f4834116e
+    profiles: [observability]
+    ports: ["127.0.0.1:19202:16686"]
+    mem_limit: 256m
+
+volumes:
+  certs:
+  node1:
+  node2:
+  node3:
+  node4:
+  postgres:

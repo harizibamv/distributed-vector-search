@@ -421,7 +421,10 @@ func (s *Shard) fail(err error) error {
 func (s *Shard) Err() error {
 	s.mu.RLock()
 	defer s.mu.RUnlock()
-	return s.err
+	if s.err != nil {
+		return s.err
+	}
+	return s.log.Err()
 }
 
 // Stats describes a shard.
