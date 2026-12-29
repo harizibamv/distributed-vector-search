@@ -145,6 +145,18 @@ the exact scan of the memtable, and half the graph. Reading vectors from memory 
 
 The build took about 5 s. Links need 140.6 bytes per vector.
 
+## Plain Go against AVX2 assembly
+
+One distance between vectors of 384 dimensions, on mains power. `go test ./internal/engine/distance -bench .`, and again with
+`-tags purego`. Each range covers four runs.
+
+| | Plain Go | AVX2 | |
+|---|---|---|---|
+| Vectors in the CPU's cache (`BenchmarkDistance384/dot/active`) | 102 to 107 ns | 17.9 to 18.8 ns | 5.6 times faster |
+| Vectors read from memory (`BenchmarkScan`) | 148 to 168 ns | 64 to 73 ns | 2.3 times faster |
+
+Earlier runs on a busier laptop gave 22 ns and 95 ns for AVX2.
+
 ## SIFT1M compared with hnswlib
 
 1,000,000 vectors, 128 dimensions, L2, 10,000 queries, one search thread, 8 build threads. Both use M=16 and
