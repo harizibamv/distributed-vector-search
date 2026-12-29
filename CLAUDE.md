@@ -65,4 +65,4 @@ Each has tests named `TestR<n>_...`. Never weaken, skip or delete one.
 - Stop only containers and processes you started. RAM is scarce: check free memory before load tests.
 - Never present a design target or extrapolation as a measurement. Measurements go in `docs/RESULTS.md`
   with hardware, dataset, command and duration.
-- `docs/architecture/*.jpg` is third-party work and git-ignored. Credit it in the README.
+- `docs/architecture/*.jpg` is third-party work and git-ignored. Never commit it.

@@ -512,10 +512,3 @@ docs/                      # Design, results, runbook, progress
 | [RESULTS.md](docs/RESULTS.md) | Every measurement with its command and conditions |
 | [RUNBOOK.md](docs/RUNBOOK.md) | What to do for each alert |
 | [PROGRESS.md](docs/PROGRESS.md) | Tests for each rule, and what is still open |
-
-## 🙏 Acknowledgments
-
-- HNSW: Malkov and Yashunin, [arXiv:1603.09320](https://arxiv.org/abs/1603.09320)
-- The list of topics to cover comes from a set of vector database diagrams by Akshay Shinde (@ConsciousRide). They are not included here; all
-  diagrams in this repository are our own
-- The API layer started from [go-boilerplate](https://github.com/sriniously/go-boilerplate) (MIT, see `apps/backend/LICENSE-boilerplate`)
