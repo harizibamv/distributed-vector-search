@@ -108,7 +108,7 @@ efConstruction=200. hnswlib 0.9.0 was compiled with `g++ -O3 -march=native`. Com
 Build: ours 171 s, hnswlib 180 s.
 
 - **The recall matches hnswlib** to within 0.003, so the graph is as good as that of an established library.
-- **Speed:** ours was slower at every ef, by 3% to 18% in the better run.
+- **Speed:** ours was slower at every ef, by 3% to 15% in the better run.
 - **Speeds are approximate.** The laptop ran on battery, other programs used the CPU, and memory was short. The first of our
   runs includes a standby, so its build time (815 s) is not counted. The second hnswlib run was stopped because the
   battery was low.
