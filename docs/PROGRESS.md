@@ -9,7 +9,7 @@ The design was approved on 28 December 2026, with three copies and 500,000 vecto
 | 3 Service | Done |
 | 4 Cluster | Done |
 | 5 Replication | Done |
-| 6 Proof | In progress |
+| 6 Proof | Done, except for one measurement (see below) |
 
 ## Milestone 1: index
 
@@ -28,8 +28,8 @@ The design was approved on 28 December 2026, with three copies and 500,000 vecto
 - `wal`: checksums, group commit, torn-tail repair, truncation at both ends.
 - `schema`, `filter`: typed attributes, filter parser, column indexes.
 - `blockfile`, `shard`: checksummed segments, memtables, patches, folding, compaction, snapshots, recovery.
-- `planner`: chooses exact, filtered or post-filtered search. The thresholds are still the design's
-  starting points; the selectivity benchmark has not been run.
+- `planner`: chooses exact, filtered or post-filtered search. The threshold was measured in
+  milestone 6.
 
 | Rule | Tests so far |
 |---|---|
@@ -114,24 +114,25 @@ They were built together, because the coordinator can only be tested against rea
   know whether it promised a lease before.
 - A node keeps snapshots on its own disk. Copying them to another place is left to the operator.
 
-## Milestone 6: proof (in progress)
+## Milestone 6: proof
 
-**Done**
+- `cmd/demo` passes, also from a clean clone that follows the README.
+- Load, recall, filter, update and peak measurements with graphs, and a comparison with hnswlib on SIFT1M. See `RESULTS.md`.
+- Metrics, alerts (checked with `promtool`), runbook, README, CI workflow.
+- A shard was moved on the Compose cluster during searches and updates.
 
-- `cmd/demo`: search with filters, kill a primary during writes, compare every acknowledged write. Passed.
-- 500,000 vectors loaded with three copies; recall measured. See `RESULTS.md`.
-- Metrics, alerts, runbook, README, CI workflow. The workflow has never run, because nothing has been pushed.
-- Index builds no longer take every CPU. The load test showed that this delayed heartbeats and caused needless failovers.
+**Changed because of measurements**
 
-- SIFT1M against hnswlib: the same recall, somewhat slower searches.
+- The planner's threshold: rows × share² under 2,000 means exact search. The design's guess was wrong for large segments.
+- Raft's timeouts are 1.5 s, and index builds leave half of the CPUs free. Before, a busy laptop lost its metadata leader.
+- Memtables hold 4,096 rows, because scanning 8,192 took about half of the search time.
 
-**Checked on 29 December 2026 on this code:** gofmt, vet, unit tests, race detector on all packages and on the failure
-tests, failure tests, integration tests, golangci-lint, govulncheck, and at least 20 s of fuzzing per decoder.
-Two fuzz targets are slow, so they saw few inputs: `FuzzOpen` about 1,100, `FuzzDecodeColumns` about 7,200.
+**Checked on 29 December 2026 on the final code:** gofmt, vet, golangci-lint, govulncheck, race detector on all packages,
+integration tests, failure tests, and the pure Go kernels. Every decoder was fuzzed for at least 20 s, two of them with few
+inputs because they are slow: `FuzzOpen` about 1,100 and `FuzzDecodeColumns` about 7,200.
 
-**Still to do.** These need a laptop on mains power with little else running:
+**Open**
 
-- Latency by selectivity with 500,000 vectors, and planner thresholds based on it.
-- Latency with updates and the highest search rate with 500,000 vectors, and the recall run again for its latencies.
-- Graphs for `RESULTS.md` (`scripts/graphs.py` exists and needs these measurements).
-- A shard move on Compose, and a start from a clean clone.
+- The latency with 500,000 vectors is unknown, because three copies do not fit into this laptop's memory. The target
+  of a p99 under 50 ms is confirmed for 100,000 vectors only.
+- The CI workflow has never run, because nothing has been pushed.

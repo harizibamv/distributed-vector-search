@@ -1,0 +1,27 @@
+{
+  "command": "loadtest updates -duration 20s -collection bench100k -count 100000 -key-file key.txt -out updates.json",
+  "started": "2026-12-29T12:45:21.4516203Z",
+  "seconds": 40.0352465,
+  "vectors": 100000,
+  "dim": 384,
+  "rows": [
+    {
+      "errors": 0,
+      "p50_ms": 6.177,
+      "p95_ms": 9.241,
+      "p99_ms": 14.48,
+      "searches": 100.1,
+      "updates": 0,
+      "updates_asked": 0
+    },
+    {
+      "errors": 0,
+      "p50_ms": 6.715,
+      "p95_ms": 12.883,
+      "p99_ms": 33.627,
+      "searches": 100.1,
+      "updates": 501.25,
+      "updates_asked": 500
+    }
+  ]
+}

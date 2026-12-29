@@ -27,35 +27,98 @@ the text says so.
 The speed fell from 3,004/s for the first 50,000 to about 1,000/s, because every replica builds its own graphs and
 compaction takes more CPU as segments grow.
 
-**Found by this test:** each node built its index with one thread per CPU, so three nodes used 48 threads on 16.
-Heartbeats came too late, and shards changed their primary although no node had failed. The load still
-finished without an error. Index builds now take at most half of the CPUs, and 2 threads per node in Compose. The load has not been
-repeated with that change.
+**Found by this test:** the metadata group lost its leader several times, and shards changed their primary although no
+node had failed. Two things were changed:
 
-## Recall and latency, 500,000 vectors
+1. Each index build used every CPU, so three nodes ran 48 threads on 16. Builds now take at most half of the CPUs. This
+   alone did not help: a load of 100,000 vectors still lost the leader 6 times.
+2. Raft's default leader lease of 500 ms ended during short stalls of the busy laptop. It is now 1.5 s. The next load lost no
+   leader. The laptop was also quieter then, so the change may not deserve all of the credit.
 
-`loadtest recall -collection bench -count 500000 -queries 200`: 121 s, one client, measured at the client.
+## 500,000 vectors do not fit into this laptop's memory
+
+Searches at this size were attempted several times. **Their latency could not be measured, and the target of a p99 under 50 ms is
+not confirmed for this size.**
+
+- Recall was measured: 0.994 with `ef_search` 10, 0.9995 with 50, and 1.0000 from 100 on (200 queries).
+- With one client, the median was 13 to 44 ms and the p99 28 ms to 1.3 s, depending on what else was running.
+- With 100 searches/s, nearly all searches failed: they waited for vectors to be read from disk again.
+
+The cause was measured. The three nodes had 50,000 to 200,000 major page faults per minute. The virtual machine
+used 1.4 GB of swap, and Windows kept only 2.3 GB of its 7.4 GB in physical memory. Three copies of 500,000 vectors need about
+2.3 GB for the vectors alone, next to the other projects on the laptop. A real node needs enough memory for all of
+its vectors; without it, this design does not degrade gently.
+
+## Search, 100,000 vectors, three copies
+
+This size fits into memory. Each run waited until the other projects were quiet, and counts only if they used less than 1.5 CPUs
+on average while it ran. That rule looks at their CPU use and never at the results. Commands are in `results/*.json`.
+
+![Recall and latency by ef_search](results/recall.svg)
 
 | ef_search | recall@10 | p50 ms | p95 ms | p99 ms |
 |---|---|---|---|---|
-| 10 | 0.9940 | 16.5 | 31.6 | 44.1 |
-| 20 | 0.9955 | 13.3 | 23.1 | 28.8 |
-| 50 | 0.9995 | 16.2 | 23.5 | 31.1 |
-| 100 | 1.0000 | 26.1 | 106.1 | 376.2 |
-| 200 | 1.0000 | 30.7 | 80.6 | 145.0 |
-| 400 | 1.0000 | 43.9 | 170.6 | 1290.9 |
-| exact | 1.0000 | 45.4 | 227.6 | 727.1 |
+| 10 | 0.9915 | 6.02 | 25.91 | 43.73 |
+| 20 | 0.9885 | 5.42 | 10.76 | 21.73 |
+| 50 | 0.9960 | 5.41 | 8.23 | 10.13 |
+| 100 | 1.0000 | 5.98 | 8.52 | 10.31 |
+| 200 | 1.0000 | 9.33 | 16.13 | 22.29 |
+| 400 | 1.0000 | 13.41 | 22.89 | 37.93 |
+| exact | 1.0000 | 11.63 | 24.51 | 39.42 |
 
-**The recall is reliable, the latency is not.** Another project used 5 CPUs during part of this run. That is why
-ef 20 looks faster than ef 10. The rows cannot be compared with each other, and they do not show whether the target
-(p99 under 50 ms) is met.
+One client, 200 queries. Up to ef 50 the latency hardly depends on ef, because fan-out, the memtable scan and the network
+dominate. The first row includes the warm-up of caches.
 
-Recall is high even for a small `ef_search` because a shard had 8 to 16 segments, and each one is searched
-with its own graph. That costs CPU: the same recall would be cheaper with fewer, larger segments.
+| 100 searches/s for 20 s | p50 ms | p95 ms | p99 ms | Errors |
+|---|---|---|---|---|
+| Without updates | 6.18 | 9.24 | 14.48 | 0 |
+| With 500 updates/s | 6.71 | 12.88 | 33.63 | 0 |
 
-## Smaller collection, 50,000 vectors
+An earlier run gave a p99 of 18.0 and 22.4 ms. Updates make the tail slower, and it stays under 50 ms.
 
-The same cluster with less data, before the memtable was reduced from 8,192 to 4,096 rows.
+| Clients | Searches/s | p50 ms | p99 ms |
+|---|---|---|---|
+| 1 | 137 | 6.57 | 20.00 |
+| 4 | 299 | 12.58 | 25.25 |
+| 16 | 370 | 41.35 | 86.73 |
+| 32 | 334 | 93.20 | 182.82 |
+
+Repeated runs reached between 370 and 525 searches/s. **The p99 passes 50 ms somewhere between 4 and 16 busy clients.** That is the limit of
+one laptop doing the work of three nodes.
+
+Loading these 100,000 vectors ran at 1,176 to 3,469 vectors/s, depending on the load from other projects.
+
+## Filters
+
+![Latency by strategy and share of matching items](results/filters.svg)
+
+Median latency in ms, 100 queries, `ef_search` 100. `auto` is what the planner chose.
+
+| Matching | exact | filtered graph | post-filter (recall) | auto |
+|---|---|---|---|---|
+| 0.1% | 4.30 | 32.14 | 41.45 (1.000) | 4.35 |
+| 1% | 3.74 | 23.10 | 20.65 (0.997) | 3.21 |
+| 5% | 4.33 | 18.98 | 12.39 (0.949) | 4.81 |
+| 10% | 4.84 | 13.35 | 9.52 (0.974) | 4.30 |
+| 20% | 5.38 | 10.61 | 7.31 (1.000) | 5.31 |
+| 50% | 8.03 | 6.92 | 5.43 (1.000) | 5.93 |
+
+**Setting the planner's threshold.** The segments above are small. `annbench -filters n` therefore measured single segments of
+SIFT vectors, without network, twice (`results/selectivity.txt`):
+
+| Vectors in the segment | Exact and graph search cost the same at | rows × share² |
+|---|---|---|
+| 30,000 | about 27% | 2,200 |
+| 100,000 | about 13% | 1,700 |
+| 250,000 | about 9% | 2,000 |
+
+The planner now compares every match while rows × share² is under 2,000. The design's guess (under 1% or 5,000 rows) was
+wrong for large segments: with 2% of 250,000 vectors it chose the graph, which takes 18 to 25 ms instead of 0.4 to 0.7 ms.
+The rule is not tested above 250,000 vectors per segment.
+
+## Older run, 50,000 vectors
+
+Measured before the planner was changed and before the memtable was reduced from 8,192 to 4,096 rows.
 
 | ef_search | recall@10 (100 queries) | p50 ms |
 |---|---|---|
@@ -64,15 +127,6 @@ The same cluster with less data, before the memtable was reduced from 8,192 to 4
 | 100 | 1.000 | 5.93 |
 | 400 | 1.000 | 6.86 |
 | exact | 1.000 | 6.57 |
-
-| Measurement | Result |
-|---|---|
-| Loading | 2,119 vectors/s |
-| Highest search rate, 16 clients | 458 to 485 searches/s |
-| Search p99 without updates | 18.7 ms |
-| Search p99 with 500 updates/s | 13.5 ms, no errors |
-
-The p99 did not get worse with updates. That it looks better is noise, not an effect.
 
 **Where the time goes:** a CPU profile of a node showed 63% in the distance function. About half of the search time was
 the exact scan of the memtable, and half the graph. Reading vectors from memory costs about 95 ns each, against
@@ -117,19 +171,24 @@ Build: ours 171 s, hnswlib 180 s.
 
 `task demo`: 4 writers and constant searches while the primary of a shard is killed with `docker compose kill`.
 
-| Measurement | Result |
-|---|---|
-| Acknowledged writes, and how many were lost | 4,408, **0 lost** |
-| New primary seen after the kill | 3.8 s |
-| Longest time without a complete batch of writes | 3.3 s |
-| Searches meanwhile | 537: 0 failed, 0 partial, 114 marked stale |
-| Restarted node equal again | after 2.8 s |
-| recall@10 before and after | 1.0000 and 1.0000 |
+| Measurement | Run 1 | Run 2, from a clean clone |
+|---|---|---|
+| Acknowledged writes | 4,408 | 5,697 |
+| **Lost** | **0** | **0** |
+| New primary seen after the kill | 3.8 s | 3.8 s |
+| Longest time without a complete batch of writes | 3.3 s | 3.2 s |
+| Searches meanwhile | 537: 0 failed, 0 partial, 114 stale | 618: 0 failed, 0 partial, 135 stale |
+| Restarted node equal again after | 2.8 s | 3.1 s |
+| recall@10 before and after | 1.0000 and 1.0000 | 1.0000 and 1.0000 |
 
 `task test:failure` kills real processes as well: 2,744 acknowledged writes, none lost, with a longest gap of 7.2 s.
 
-## Not measured yet
+## Moving a shard
 
-- Latency by filter selectivity (0.1%, 1%, 10%, 50%) with 500,000 vectors. The run stopped at 1% because a search
-  ran out of time while the laptop was overloaded. **The planner's thresholds are therefore still the starting points from the design.**
-- Latency with and without updates, and the highest search rate, with 500,000 vectors.
+A shard of 25,000 vectors moved to a fourth node and back, on the Compose cluster with 100 searches/s. The first move
+took a shard away from its primary and needed 3.4 s. The second ran during 502 updates/s and needed 3.1 s. No request failed.
+
+## Not measured
+
+- Latency with 500,000 vectors, for the reason given above.
+- Several machines, or running for days.

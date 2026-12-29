@@ -57,6 +57,9 @@ old ones: about 166 GB plus logs.
 
 ### 2.3 Search CPU
 
+> Milestone 1 measured 22 ns per distance with SIMD in the CPU cache, and about 95 ns from memory, close to the 0.1 µs assumed here.
+> The rest of this section is still an estimate.
+
 Assumptions, to be replaced by milestone 1 measurements: 2,500 distance computations per segment
 search, 0.1 µs each with SIMD or 0.25 µs in pure Go (cache misses included), 3 segments per shard,
 and 2 ms per query for memtable scans, filters, RPC and merging.
@@ -302,11 +305,12 @@ The planner works per segment, because the same filter can be rare in one and co
 
 | Estimated matches | Strategy | Reason |
 |---|---|---|
-| Few (starting point: under 1%, or under 5,000 rows) | **Exact** scan of matching rows | Always correct, and cheaper than a graph walk that mostly meets non-matches |
-| Some (1% to 50%) | **Filtered** HNSW: walk through all nodes, return only matches | Keeps the graph connected; `efSearch` rises as matches get rarer |
+| Few (rows × share² under 2,000: 14% of 100,000 rows, 4% of 1,000,000) | **Exact** scan of matching rows | Always correct, and cheaper than a graph walk that mostly meets non-matches |
+| Some (more than that, up to 50%) | **Filtered** HNSW: walk through all nodes, return only matches | Keeps the graph connected; `efSearch` rises as matches get rarer |
 | Most (over 50%) | **Post-filter** with oversampling | Lowest overhead |
 
-These thresholds are starting points. The 0.1%, 1%, 10% and 50% benchmark will set the real ones.
+The first threshold was measured (`RESULTS.md`). Comparing every match costs time in proportion to rows × share, and a
+graph walk in proportion to 1 / share, so they cost the same where rows × share² is a constant.
 
 Two safety nets: post-filtering that finds too few results retries once with more candidates, then uses
 the exact path; and a filtered walk that exceeds its visit budget switches to exact. The response says

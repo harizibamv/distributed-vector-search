@@ -1,14 +1,14 @@
 {
-  "command": "loadtest load -count 500000 -collection bench -key-file key.txt -out r-load.json",
-  "started": "2026-12-29T03:39:58.4695866Z",
-  "seconds": 487.5180407,
-  "vectors": 500000,
+  "command": "loadtest load -collection bench100k -count 100000 -key-file key.txt -out load100.json",
+  "started": "2026-12-29T12:26:05.0942782Z",
+  "seconds": 28.9330003,
+  "vectors": 100000,
   "dim": 384,
   "rows": [
     {
-      "per_second": 1033.6344144380905,
-      "seconds": 483.7300239,
-      "stored": 500000
+      "per_second": 3469.4822227304476,
+      "seconds": 28.8227446,
+      "stored": 100000
     }
   ]
 }

@@ -154,7 +154,7 @@ func selectivity(base, queries string, rows int, c hnsw.Config) error {
 		match, list := make([]bool, rows), []uint32{}
 		for i := range match {
 			if r.Float64() < share {
-				match[i], list = true, append(list, uint32(i)) //nolint:gosec // rows fit in 32 bits
+				match[i], list = true, append(list, uint32(i))
 			}
 		}
 		allow := func(row uint32) bool { return match[row] }

@@ -97,17 +97,22 @@ One laptop runs all nodes and the load generator, so this is **not** the through
 
 | | |
 |---|---|
-| Killing a primary during writes | 4,408 acknowledged writes, 0 lost; new primary after 3.8 s |
-| recall@10, 500,000 vectors, three copies | 0.994 with `ef_search` 10, 0.9995 with 50 |
+| Killing a primary during writes, twice | 10,105 acknowledged writes, 0 lost; new primary after 3.8 s |
+| 100,000 vectors, three copies, `ef_search` 100 | recall@10 1.000 |
+| Search p99 at 100 searches/s | 14 ms; 34 ms with 500 updates/s |
+| Highest search rate | 370 to 525 searches/s |
 | SIFT1M, `ef` 100, index alone | recall@10 0.983, the same as hnswlib; 11% fewer searches/s |
 | Loading 500,000 vectors, three copies | 1,034 vectors/s |
-| Search p99 with 500 updates/s, 50,000 vectors | 13.5 ms |
 
-[docs/RESULTS.md](docs/RESULTS.md) has the commands, the conditions, and what has not been measured yet.
+With 500,000 vectors the recall is as high, but the copies do not fit into this laptop's memory, so the **latency at that size is
+not known**.
+
+[docs/RESULTS.md](docs/RESULTS.md) has the commands, the conditions, graphs, and what has not been measured.
 
 ## Known limits
 
 - All vectors stay in memory, in full precision. There is no quantisation and no disk index.
+  If they do not fit, searches become very slow.
 - The number of shards is fixed when a collection is created.
 - A lost node is not replaced by itself; an operator [moves its shards](docs/RUNBOOK.md#move-a-shard).
 - After a failover, primaries are not moved back to balance the load.

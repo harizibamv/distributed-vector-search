@@ -1,0 +1,50 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 400" font-family="system-ui, sans-serif" font-size="12">
+<title>Rare matches favour exact search, common ones the graph</title><rect width="720" height="400" fill="#ffffff"/>
+<text x="16" y="24" font-size="15" font-weight="600" fill="#191919">Rare matches favour exact search, common ones the graph</text>
+<text x="16" y="42" fill="#666666">Median latency in ms by strategy, ef_search 100. 100,000 vectors, 384 dimensions, one client. Both axes are logarithmic.</text>
+<line x1="64" x2="610" y1="283.1" y2="283.1" stroke="#e6e6e6"/>
+<text x="56.0" y="287.1" text-anchor="end" fill="#666666">5</text>
+<line x1="64" x2="610" y1="219.2" y2="219.2" stroke="#e6e6e6"/>
+<text x="56.0" y="223.2" text-anchor="end" fill="#666666">10</text>
+<line x1="64" x2="610" y1="155.4" y2="155.4" stroke="#e6e6e6"/>
+<text x="56.0" y="159.4" text-anchor="end" fill="#666666">20</text>
+<line x1="64" x2="610" y1="70.9" y2="70.9" stroke="#e6e6e6"/>
+<text x="56.0" y="74.9" text-anchor="end" fill="#666666">50</text>
+<text x="64.0" y="368.0" text-anchor="middle" fill="#666666">0.1%</text>
+<text x="266.3" y="368.0" text-anchor="middle" fill="#666666">1%</text>
+<text x="407.7" y="368.0" text-anchor="middle" fill="#666666">5%</text>
+<text x="468.6" y="368.0" text-anchor="middle" fill="#666666">10%</text>
+<text x="529.5" y="368.0" text-anchor="middle" fill="#666666">20%</text>
+<text x="610.0" y="368.0" text-anchor="middle" fill="#666666">50%</text>
+<text x="337.0" y="390.0" text-anchor="middle" fill="#666666">share of items that match the filter</text>
+<polyline points="64.0,297.0 266.3,309.9 407.7,296.4 468.6,286.1 529.5,276.5 610.0,239.4" fill="none" stroke="#257de0" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+<circle cx="64.0" cy="297.0" r="4.5" fill="#257de0" stroke="#ffffff" stroke-width="2"/>
+<circle cx="266.3" cy="309.9" r="4.5" fill="#257de0" stroke="#ffffff" stroke-width="2"/>
+<circle cx="407.7" cy="296.4" r="4.5" fill="#257de0" stroke="#ffffff" stroke-width="2"/>
+<circle cx="468.6" cy="286.1" r="4.5" fill="#257de0" stroke="#ffffff" stroke-width="2"/>
+<circle cx="529.5" cy="276.5" r="4.5" fill="#257de0" stroke="#ffffff" stroke-width="2"/>
+<circle cx="610.0" cy="239.4" r="4.5" fill="#257de0" stroke="#ffffff" stroke-width="2"/>
+<polyline points="64.0,111.6 266.3,142.1 407.7,160.2 468.6,192.6 529.5,213.8 610.0,253.2" fill="none" stroke="#f47230" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+<circle cx="64.0" cy="111.6" r="4.5" fill="#f47230" stroke="#ffffff" stroke-width="2"/>
+<circle cx="266.3" cy="142.1" r="4.5" fill="#f47230" stroke="#ffffff" stroke-width="2"/>
+<circle cx="407.7" cy="160.2" r="4.5" fill="#f47230" stroke="#ffffff" stroke-width="2"/>
+<circle cx="468.6" cy="192.6" r="4.5" fill="#f47230" stroke="#ffffff" stroke-width="2"/>
+<circle cx="529.5" cy="213.8" r="4.5" fill="#f47230" stroke="#ffffff" stroke-width="2"/>
+<circle cx="610.0" cy="253.2" r="4.5" fill="#f47230" stroke="#ffffff" stroke-width="2"/>
+<polyline points="64.0,88.2 266.3,152.4 407.7,199.5 468.6,223.8 529.5,248.1 610.0,275.6" fill="none" stroke="#00b894" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+<circle cx="64.0" cy="88.2" r="4.5" fill="#00b894" stroke="#ffffff" stroke-width="2"/>
+<circle cx="266.3" cy="152.4" r="4.5" fill="#00b894" stroke="#ffffff" stroke-width="2"/>
+<circle cx="407.7" cy="199.5" r="4.5" fill="#00b894" stroke="#ffffff" stroke-width="2"/>
+<circle cx="468.6" cy="223.8" r="4.5" fill="#00b894" stroke="#ffffff" stroke-width="2"/>
+<circle cx="529.5" cy="248.1" r="4.5" fill="#00b894" stroke="#ffffff" stroke-width="2"/>
+<circle cx="610.0" cy="275.6" r="4.5" fill="#00b894" stroke="#ffffff" stroke-width="2"/>
+<text x="622.0" y="243.4" text-anchor="start" fill="#191919">exact</text>
+<text x="622.0" y="258.4" text-anchor="start" fill="#191919">filtered graph</text>
+<text x="622.0" y="279.6" text-anchor="start" fill="#191919">post-filter</text>
+<line x1="64" x2="80" y1="54" y2="54" stroke="#257de0" stroke-width="2"/>
+<text x="86.0" y="58.0" text-anchor="start" fill="#666666">exact</text>
+<line x1="184" x2="200" y1="54" y2="54" stroke="#f47230" stroke-width="2"/>
+<text x="206.0" y="58.0" text-anchor="start" fill="#666666">filtered graph</text>
+<line x1="304" x2="320" y1="54" y2="54" stroke="#00b894" stroke-width="2"/>
+<text x="326.0" y="58.0" text-anchor="start" fill="#666666">post-filter</text>
+</svg>

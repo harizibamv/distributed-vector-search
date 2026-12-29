@@ -63,24 +63,38 @@ def ticks(lo, hi):
     return out
 
 
+def free_spot(x, y, width, points, used):
+    """Returns the place for a label beside a point that touches no line and no other label."""
+    inked = [(ax + (bx - ax) * i / 40, ay + (by - ay) * i / 40) for (ax, ay), (bx, by) in zip(points, points[1:]) for i in range(41)]
+    spots = [(x - width / 2, y + 20), (x - width - 10, y + 4), (x + 10, y + 4), (x - width / 2, y - 12)]
+    for sx, sy in spots:
+        box = (sx - 2, sy - 11, sx + width + 2, sy + 3)
+        clear = all(not (box[0] < px < box[2] and box[1] < py < box[3]) for px, py in inked)
+        if clear and all(box[2] < u[0] or u[2] < box[0] or box[3] < u[1] or u[3] < box[1] for u in used):
+            used.append(box)
+            return sx, sy
+    return None
+
+
 def recall(d, run):
     rows = [r for r in run["rows"] if r["strategy"] != "exact"]
     exact = next(r for r in run["rows"] if r["strategy"] == "exact")
     hi = math.ceil(max(r["p50_ms"] for r in rows) * 1.15)
-    lo = math.floor(min(r["recall"] for r in rows) * 20 - 0.2) / 20
+    lo = math.floor(min(r["recall"] for r in rows) * 200 - 0.5) / 200
     step = max(1, math.ceil(hi / 8))
     c = Chart(
-        "More search effort: better recall, more latency",
+        "Recall is complete at ef 100; more effort only adds latency",
         f'recall@10 by ef_search. {run["vectors"]:,} vectors, {run["dim"]} dimensions, one client. Exact search: {exact["p50_ms"]:.0f} ms.',
         "median latency at the client, ms", (0, hi), (lo, 1.0),
         [(v, str(v)) for v in range(0, hi + 1, step)],
-        [(lo + i * 0.05, f"{lo + i * 0.05:.2f}") for i in range(round((1 - lo) / 0.05) + 1)],
+        [(lo + i * 0.005, f"{lo + i * 0.005:.3f}") for i in range(round((1 - lo) / 0.005) + 1)],
     )
-    last = None
-    for r, (x, y) in zip(rows, c.line([(r["p50_ms"], r["recall"]) for r in rows], SERIES[0])):
-        if last is None or abs(x - last[0]) > 34 or abs(y - last[1]) > 16:  # skip labels that would collide
-            c.text(x, y + 20, f'ef {r["ef"]}', "middle")
-            last = (x, y)
+    at, used = c.line([(r["p50_ms"], r["recall"]) for r in rows], SERIES[0]), []
+    for r, (x, y) in zip(rows, at):
+        label = f'ef {r["ef"]}'
+        spot = free_spot(x, y, 6.5 * len(label), at, used)
+        if spot:
+            c.text(*spot, label)
     c.save(d / "recall.svg")
 
 
@@ -90,7 +104,7 @@ def filters(d, run):
     lo, hi = min(values) / 1.3, max(values) * 1.3
     c = Chart(
         "Rare matches favour exact search, common ones the graph",
-        f'Median latency by strategy, ef_search 100. {run["vectors"]:,} vectors, {run["dim"]} dimensions, one client. Both axes are logarithmic.',
+        f'Median latency in ms by strategy, ef_search 100. {run["vectors"]:,} vectors, {run["dim"]} dimensions, one client. Both axes are logarithmic.',
         "share of items that match the filter", (0.001, 0.5), (lo, hi),
         [(m, f"{m * 100:g}%") for m in sorted({r["matching"] for r in rows})], ticks(lo, hi), True, True,
     )
