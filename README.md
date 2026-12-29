@@ -99,6 +99,7 @@ One laptop runs all nodes and the load generator, so this is **not** the through
 |---|---|
 | Killing a primary during writes | 4,408 acknowledged writes, 0 lost; new primary after 3.8 s |
 | recall@10, 500,000 vectors, three copies | 0.994 with `ef_search` 10, 0.9995 with 50 |
+| SIFT1M, `ef` 100, index alone | recall@10 0.983, the same as hnswlib; 11% fewer searches/s |
 | Loading 500,000 vectors, three copies | 1,034 vectors/s |
 | Search p99 with 500 updates/s, 50,000 vectors | 13.5 ms |
 

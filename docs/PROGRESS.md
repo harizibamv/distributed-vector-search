@@ -123,17 +123,15 @@ They were built together, because the coordinator can only be tested against rea
 - Metrics, alerts, runbook, README, CI workflow. The workflow has never run, because nothing has been pushed.
 - Index builds no longer take every CPU. The load test showed that this delayed heartbeats and caused needless failovers.
 
-**Checked on 29 December 2026 on this code:** gofmt, vet, unit tests, failure tests, integration tests, golangci-lint,
-govulncheck.
+- SIFT1M against hnswlib: the same recall, somewhat slower searches.
 
-**Still to do**
+**Checked on 29 December 2026 on this code:** gofmt, vet, unit tests, race detector on all packages and on the failure
+tests, failure tests, integration tests, golangci-lint, govulncheck, and at least 20 s of fuzzing per decoder.
+Two fuzz targets are slow, so they saw few inputs: `FuzzOpen` about 1,100, `FuzzDecodeColumns` about 7,200.
 
-The laptop's disk ran full (less than 100 MB free at one point), so these were not run:
+**Still to do.** These need a laptop on mains power with little else running:
 
-- Race detector on the tests that were added after milestone 5, and on this milestone's code.
-- Fuzzing of the decoders on the current code.
 - Latency by selectivity with 500,000 vectors, and planner thresholds based on it.
-- Latency with updates and the highest search rate with 500,000 vectors, on an otherwise quiet machine.
-- SIFT1M against hnswlib.
-- Graphs for `RESULTS.md` (`scripts/graphs.py` exists and needs the filter measurements).
+- Latency with updates and the highest search rate with 500,000 vectors, and the recall run again for its latencies.
+- Graphs for `RESULTS.md` (`scripts/graphs.py` exists and needs these measurements).
 - A shard move on Compose, and a start from a clean clone.

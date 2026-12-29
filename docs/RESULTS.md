@@ -90,6 +90,29 @@ the exact scan of the memtable, and half the graph. Reading vectors from memory 
 
 The build took about 5 s. Links need 140.6 bytes per vector.
 
+## SIFT1M compared with hnswlib
+
+1,000,000 vectors, 128 dimensions, L2, 10,000 queries, one search thread, 8 build threads. Both use M=16 and
+efConstruction=200. hnswlib 0.9.0 was compiled with `g++ -O3 -march=native`. Commands: `cmd/annbench` and
+`bench/hnswlib/main.cpp`.
+
+| ef | recall@10: ours | hnswlib | Searches/s: ours, two runs | hnswlib, one run |
+|---|---|---|---|---|
+| 10 | 0.707 | 0.709 | 8,498 and 10,700 | 11,590 |
+| 20 | 0.838 | 0.840 | 6,462 and 7,090 | 8,315 |
+| 50 | 0.946 | 0.947 | 3,576 and 3,671 | 4,324 |
+| 100 | 0.983 | 0.983 | 1,782 and 2,044 | 2,295 |
+| 200 | 0.996 | 0.996 | 771 and 1,253 | 1,365 |
+| 400 | 0.999 | 0.999 | 415 and 606 | 626 |
+
+Build: ours 171 s, hnswlib 180 s.
+
+- **The recall matches hnswlib** to within 0.003, so the graph is as good as that of an established library.
+- **Speed:** ours was slower at every ef, by 3% to 18% in the better run.
+- **Speeds are approximate.** The laptop ran on battery, other programs used the CPU, and memory was short. The first of our
+  runs includes a standby, so its build time (815 s) is not counted. The second hnswlib run was stopped because the
+  battery was low.
+
 ## Failover
 
 `task demo`: 4 writers and constant searches while the primary of a shard is killed with `docker compose kill`.
@@ -110,4 +133,3 @@ The build took about 5 s. Links need 140.6 bytes per vector.
 - Latency by filter selectivity (0.1%, 1%, 10%, 50%) with 500,000 vectors. The run stopped at 1% because a search
   ran out of time while the laptop was overloaded. **The planner's thresholds are therefore still the starting points from the design.**
 - Latency with and without updates, and the highest search rate, with 500,000 vectors.
-- SIFT1M against hnswlib. Both programs exist (`cmd/annbench`, `bench/hnswlib`) but have not been run on it.
