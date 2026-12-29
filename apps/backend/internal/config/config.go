@@ -147,9 +147,19 @@ type Node struct {
 	AdvertiseGRPC string `koanf:"advertise_grpc"`
 	AdvertiseRaft string `koanf:"advertise_raft"`
 	// Voters lists id=raft-host:port of the metadata group's first members.
-	Voters       []string `koanf:"voters"`
-	Compactions  int      `koanf:"compactions" validate:"min=1"`
-	BuildWorkers int      `koanf:"build_workers" validate:"min=0"`
+	Voters      []string `koanf:"voters"`
+	Compactions int      `koanf:"compactions" validate:"min=1"`
+	// BuildWorkers is the number of threads of one index build; 0 lets BuildThreads choose.
+	BuildWorkers int `koanf:"build_workers" validate:"min=0"`
+}
+
+// BuildThreads returns how many threads one index build may use. By default all builds together take half of
+// the CPUs, so that searches, heartbeats and leases still get their turn.
+func (c Node) BuildThreads(cpus int) int {
+	if c.BuildWorkers > 0 {
+		return c.BuildWorkers
+	}
+	return max(1, cpus/2/max(1, c.Compactions))
 }
 
 // Worker configures background jobs.

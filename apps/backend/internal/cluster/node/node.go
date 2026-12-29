@@ -391,7 +391,7 @@ func (n *Node) open(k replication.Key, def *vector.Collection) (*replica, error)
 	if err != nil {
 		return nil, err
 	}
-	o.Gate, o.HNSW.Workers = n.compactions, n.c.BuildWorkers
+	o.Gate, o.HNSW.Workers = n.compactions, n.c.BuildThreads(runtime.GOMAXPROCS(0))
 	o.WAL.Sync = func(f *os.File) error {
 		start := time.Now()
 		err := f.Sync()

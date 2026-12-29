@@ -88,8 +88,8 @@ They were built together, because the coordinator can only be tested against rea
 2. Directed tests cover orders of events that random runs hit too rarely.
 3. `clustertest` runs whole clusters with real disks, TLS and gRPC, and a network that tests can cut or slow.
 4. With the tag `failure`, the nodes are real processes that are killed.
-5. Deliberate bugs were put into copies of the code: 16 in the protocol and 6 in the runtime. The tests caught all
-   of them. Four were caught only after tests were added for them.
+5. Deliberate bugs were put into copies of the code: 16 in the protocol and 5 in the runtime. The tests now
+   catch all of them. Several were caught only after tests were added or the simulation was made harsher.
 
 | Rule | Tests |
 |---|---|
@@ -113,3 +113,27 @@ They were built together, because the coordinator can only be tested against rea
 - A new collection waits about 2 s for its first primaries, because a replica that has just started cannot
   know whether it promised a lease before.
 - A node keeps snapshots on its own disk. Copying them to another place is left to the operator.
+
+## Milestone 6: proof (in progress)
+
+**Done**
+
+- `cmd/demo`: search with filters, kill a primary during writes, compare every acknowledged write. Passed.
+- 500,000 vectors loaded with three copies; recall measured. See `RESULTS.md`.
+- Metrics, alerts, runbook, README, CI workflow. The workflow has never run, because nothing has been pushed.
+- Index builds no longer take every CPU. The load test showed that this delayed heartbeats and caused needless failovers.
+
+**Checked on 29 December 2026 on this code:** gofmt, vet, unit tests, failure tests, integration tests, golangci-lint,
+govulncheck.
+
+**Still to do**
+
+The laptop's disk ran full (less than 100 MB free at one point), so these were not run:
+
+- Race detector on the tests that were added after milestone 5, and on this milestone's code.
+- Fuzzing of the decoders on the current code.
+- Latency by selectivity with 500,000 vectors, and planner thresholds based on it.
+- Latency with updates and the highest search rate with 500,000 vectors, on an otherwise quiet machine.
+- SIFT1M against hnswlib.
+- Graphs for `RESULTS.md` (`scripts/graphs.py` exists and needs the filter measurements).
+- A shard move on Compose, and a start from a clean clone.

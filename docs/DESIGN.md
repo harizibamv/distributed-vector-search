@@ -235,7 +235,7 @@ data is lost only if a majority is damaged or lost at once.
 
 ### 4.2 Memtable and segments
 
-The memtable is searched exactly, so new writes are searchable at once. It is sealed at 8,192 rows or
+The memtable is searched exactly, so new writes are searchable at once. It is sealed at 4,096 rows or
 64 MB. A sealed memtable is still scanned exactly while its graph is built in the background. If more
 than 4 are waiting, writes slow down and then return `429`.
 

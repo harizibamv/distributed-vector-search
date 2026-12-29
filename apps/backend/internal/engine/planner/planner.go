@@ -27,7 +27,7 @@ type Thresholds struct {
 	PostFraction float64
 }
 
-// Default thresholds. docs/RESULTS.md has the measurements behind them.
+// Default thresholds: starting points from the design, not yet confirmed by a benchmark.
 var Default = Thresholds{ExactFraction: 0.01, ExactRows: 5000, PostFraction: 0.5}
 
 // Choose picks a strategy from the estimated fraction of rows that match.

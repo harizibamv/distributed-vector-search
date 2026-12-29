@@ -68,7 +68,7 @@ func (o *Options) defaults() error {
 		v   *int
 		def int
 	}{
-		{&o.MemtableRows, 8192}, {&o.MaxSealed, 4}, {&o.MinGraphRows, 2048}, {&o.FoldRows, 10_000},
+		{&o.MemtableRows, 4096}, {&o.MaxSealed, 4}, {&o.MinGraphRows, 2048}, {&o.FoldRows, 10_000},
 		{&o.MaxSegment, 1_000_000}, {&o.HNSW.M, 16}, {&o.HNSW.EfConstruction, 200},
 	} {
 		if *d.v == 0 {

@@ -55,6 +55,14 @@ tasks:
     desc: Create a demo tenant with 20,000 synthetic dishes
     cmds: ["{{.COMPOSE}} run --rm seed"]
 
+  demo:
+    desc: Kill a primary during writes and check that nothing is lost (needs task up)
+    cmds: [go run ./cmd/demo -compose ../../docker-compose.yml]
+
+  graphs:
+    desc: Draw the graphs of docs/RESULTS.md from the saved measurements
+    cmds: [python ../../scripts/graphs.py ../../docs/results]
+
   bench:
     desc: Index and storage benchmarks
     cmds: [go test ./internal/engine/... -run xxx -bench . -benchtime 0.5s]

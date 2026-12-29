@@ -7,7 +7,7 @@ brief, `docs/DESIGN.md` is the design, and `docs/PROGRESS.md` (from milestone 1)
 
 ## Commands
 
-Planned for `apps/backend/Taskfile.yml`. Remove this note once they exist.
+Run them in `apps/backend`.
 
 | Command | Does |
 |---|---|
@@ -17,13 +17,16 @@ Planned for `apps/backend/Taskfile.yml`. Remove this note once they exist.
 | `task test:failure` | Kill, partition and corruption tests |
 | `task proto` | Regenerate gRPC code |
 | `task up` / `task down` | Start / stop the local cluster |
-| `task demo` | Failover demo |
+| `task seed` | Demo tenant with 20,000 dishes |
+| `task demo` | Failover demo on the local cluster |
+| `task graphs` | Draw the graphs of `docs/RESULTS.md` again |
 
 ## Layout (`apps/backend`)
 
-- `cmd/vectordb`: one binary with modes `api`, `worker`, `node`, `migrate`, `seed`, `certs`
+- `cmd/vectordb`: one binary with modes `api`, `worker`, `node`, `migrate`, `certs`, `tenant`, `token`, `seed`, `healthcheck`
+- `cmd/{demo,loadtest,annbench}`: tools; `bench/hnswlib` is only for comparison
 - `internal/engine/`: distance, hnsw, topk, wal, schema, filter, planner, blockfile, shard (memtable, segments). No network or SQL
-- `internal/cluster/`: metadata (Raft), placement, replication, coordinator
+- `internal/cluster/`: metadata (Raft state machine), replication (`Core` is the pure protocol), rpc, node, coordinator, clustertest
 - `internal/{config,database,errs,handler,middleware,model,repository,router,server,service,sqlerr,validation,lib,testing}`: API and control plane
 - `proto/`: gRPC definitions
 

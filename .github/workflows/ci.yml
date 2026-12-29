@@ -1,0 +1,78 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+defaults:
+  run:
+    working-directory: apps/backend
+
+env:
+  GOTOOLCHAIN: local
+
+jobs:
+  static:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - &checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - &go
+        uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version: 1.27.5
+          cache-dependency-path: apps/backend/go.sum
+      - name: gofmt
+        run: test -z "$(gofmt -l .)"
+      - run: go vet -tags integration,failure ./...
+      - run: go build ./...
+      - name: go.mod is tidy
+        run: go mod tidy -diff
+      - uses: golangci/golangci-lint-action@8f25b365ccfb0031033010d663245469e2b1e7f7 # v10.0.0
+        with:
+          version: v2.16.0
+          working-directory: apps/backend
+      - run: go run golang.org/x/vuln/cmd/govulncheck@v1.11.0 ./...
+      - name: Compose file is valid
+        run: docker compose -f ../../docker-compose.yml config -q
+
+  test:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {name: unit, run: "go test ./..."}
+          - {name: race, run: "go test -race ./..."}
+          - {name: integration, run: "go test -tags integration ./internal/server/..."}
+          - {name: failure, run: "go test -tags failure ./internal/cluster/clustertest/..."}
+          - {name: portable kernels, run: "go test -tags purego ./internal/engine/..."}
+    name: test (${{ matrix.name }})
+    steps:
+      - *checkout
+      - *go
+      - run: ${{ matrix.run }}
+
+  fuzz:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - *checkout
+      - *go
+      - name: Fuzz every decoder for 20 seconds
+        run: |
+          grep -rl '^func Fuzz' --include='*_test.go' internal | xargs -n1 dirname | sort -u | while read -r dir; do
+            for f in $(grep -rhoE '^func Fuzz[A-Za-z0-9]+' "$dir"/*_test.go | sed 's/func //'); do
+              go test "./$dir" -run xxx -fuzz "^$f\$" -fuzztime 20s
+            done
+          done

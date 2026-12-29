@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"io"
 	"net/http"
+	"net/http/pprof"
 	"os"
 	"time"
 
@@ -82,7 +83,7 @@ const (
 	readyTimeout  = 2 * time.Second
 )
 
-// MetricsServer serves metrics and health checks on an internal address, away from the public API.
+// MetricsServer serves metrics, profiles and health checks on an internal address, away from the public API.
 func MetricsServer(addr string, r *prometheus.Registry, ready func(context.Context) error) *http.Server {
 	mux := http.NewServeMux()
 	mux.HandleFunc("GET /livez", func(w http.ResponseWriter, _ *http.Request) { w.WriteHeader(http.StatusNoContent) })
@@ -95,6 +96,9 @@ func MetricsServer(addr string, r *prometheus.Registry, ready func(context.Conte
 		}
 		w.WriteHeader(http.StatusNoContent)
 	})
+	mux.HandleFunc("GET /debug/pprof/", pprof.Index)
+	mux.HandleFunc("GET /debug/pprof/profile", pprof.Profile)
+	mux.HandleFunc("GET /debug/pprof/trace", pprof.Trace)
 	mux.Handle("GET /metrics", promhttp.HandlerFor(r, promhttp.HandlerOpts{Registry: r}))
 	return &http.Server{Addr: addr, Handler: mux, ReadHeaderTimeout: headerTimeout}
 }

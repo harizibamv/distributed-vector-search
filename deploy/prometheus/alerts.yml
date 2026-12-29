@@ -1,0 +1,65 @@
+# Every alert has a section with the same name in docs/RUNBOOK.md.
+groups:
+  - name: vectordb
+    rules:
+      - alert: NodeDown
+        expr: up{job="node"} == 0 or max(vectordb_nodes_down) > 0
+        for: 15s
+        labels: {severity: page}
+        annotations: {summary: "A data node does not answer. Shards run with fewer copies."}
+
+      - alert: NoMetadataLeader
+        expr: sum(vectordb_metadata_leader) != 1
+        for: 15s
+        labels: {severity: page}
+        annotations: {summary: "The metadata group has no leader. Running shards keep working, but no failover is possible."}
+
+      - alert: ShardWithoutPrimary
+        expr: |
+          count by (collection, shard) (vectordb_replica_ready)
+          unless count by (collection, shard) (vectordb_replica_primary == 1)
+        for: 15s
+        labels: {severity: page}
+        annotations: {summary: "Shard {{ $labels.shard }} of {{ $labels.collection }} accepts no writes."}
+
+      - alert: ReplicaNotReady
+        expr: vectordb_replica_ready == 0
+        for: 1m
+        labels: {severity: ticket}
+        annotations: {summary: "A replica on {{ $labels.instance }} cannot open its data or register."}
+
+      - alert: FollowerLagging
+        expr: vectordb_follower_lag_records > 5000
+        for: 1m
+        labels: {severity: ticket}
+        annotations: {summary: "{{ $labels.follower }} is {{ $value }} records behind."}
+
+      - alert: IncompleteSearches
+        expr: sum(rate(vectordb_coordinator_incomplete_searches_total[1m])) > 0.1
+        for: 1m
+        labels: {severity: page}
+        annotations: {summary: "Searches miss shards."}
+
+      - alert: SlowSearches
+        expr: |
+          histogram_quantile(0.99, sum by (le) (rate(vectordb_http_request_duration_seconds_bucket{route=~".*search"}[2m]))) > 0.05
+        for: 2m
+        labels: {severity: ticket}
+        annotations: {summary: "The p99 of searches is above 50 ms."}
+
+      - alert: SlowDisk
+        expr: histogram_quantile(0.99, sum by (le, instance) (rate(vectordb_log_sync_duration_seconds_bucket[2m]))) > 0.1
+        for: 2m
+        labels: {severity: ticket}
+        annotations: {summary: "fsync on {{ $labels.instance }} takes more than 100 ms."}
+
+      - alert: CompactionBehind
+        expr: vectordb_replica_segments > 40 or vectordb_replica_sealed_memtables >= 3
+        for: 2m
+        labels: {severity: ticket}
+        annotations: {summary: "Indexing on {{ $labels.instance }} cannot keep up with writes."}
+
+      - alert: DamagedData
+        expr: increase(vectordb_replica_graphs_rebuilt_total[10m]) > 0
+        labels: {severity: ticket}
+        annotations: {summary: "{{ $labels.instance }} found damaged files. Check its disk."}

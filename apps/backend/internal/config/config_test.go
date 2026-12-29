@@ -36,3 +36,18 @@ func TestDatabaseCredentialsSurviveEscaping(t *testing.T) {
 	require.Equal(t, d.User, c.ConnConfig.User)
 	require.Equal(t, d.Password, c.ConnConfig.Password)
 }
+
+// Index builds must leave CPUs free. Otherwise heartbeats are late and healthy nodes fail over.
+func TestIndexBuildsLeaveHalfOfTheCPUs(t *testing.T) {
+	for cpus, want := range map[int]int{1: 1, 2: 1, 3: 1, 16: 8} {
+		if got := (Node{Compactions: 1}).BuildThreads(cpus); got != want {
+			t.Errorf("%d CPUs: %d build threads, want %d", cpus, got, want)
+		}
+	}
+	if got := (Node{Compactions: 2}).BuildThreads(16); got != 4 {
+		t.Errorf("two compactions share the limit: %d threads each, want 4", got)
+	}
+	if got := (Node{Compactions: 1, BuildWorkers: 3}).BuildThreads(16); got != 3 {
+		t.Errorf("a configured value must win: %d", got)
+	}
+}
